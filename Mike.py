@@ -137,37 +137,21 @@ final_dataset = pd.merge(
 print("\nΤελικό dataset:")
 print(final_dataset.head())
 
-print("\nΔιαστάσεις τελικού dataset:", final_dataset.shape)
+print("\n Διαστάσεις τελικού dataset:", final_dataset.shape)
 
 
-########################################################
 
-# Εντοπισμός στηλών προωθητικών ενεργειών
+
+# Αντικατάσταση των NaN στις στήλες προωθητικών ενεργειών με 0
+
 promotion_columns = [
     col for col in final_dataset.columns
     if col.startswith("DISPLAY_") or col.startswith("MAILER_")
 ]
 
-# Πλήθος NaN ανά στήλη
-print("NaN ανά στήλη:")
-print(final_dataset[promotion_columns].isna().sum())
-
-# Συνολικό πλήθος γραμμών με τουλάχιστον ένα NaN
-missing_rows = final_dataset[promotion_columns].isna().any(axis=1).sum()
-
-print("\nΣυνολικές γραμμές:", len(final_dataset))
-print("Γραμμές με ελλιπείς τιμές:", missing_rows)
-print(
-    "Ποσοστό ελλιπών γραμμών:",
-    round(missing_rows / len(final_dataset) * 100, 2),
-    "%"
+final_dataset[promotion_columns] = (
+    final_dataset[promotion_columns].fillna(0).astype("int8")
 )
 
-# Εμφάνιση ενδεικτικών γραμμών με NaN
-print("\nΠαραδείγματα γραμμών με NaN:")
-print(
-    final_dataset.loc[
-        final_dataset[promotion_columns].isna().any(axis=1),
-        ["PRODUCT_ID", "STORE_ID", "WEEK_NO", "WEEKLY_QUANTITY"] + promotion_columns
-    ].head(10)
-)
+
+
