@@ -96,7 +96,7 @@ causal_agg = causal_features.groupby(keys,as_index=False,sort=False).max()
 
 
 
-print(causal_agg)
+
 
 # Αν υπάρχει άλλος κωδικός εκτός του 0 σε καποια τιμη του των στειλων για καθε πιθανει τιμη των display/mailer τοτε κανουμε την τιμη του display/mailer_0 = 0 ,
 # αφαιρούμε την ένδειξη 0 από την ίδια ομάδα.
@@ -134,8 +134,7 @@ final_dataset = pd.merge(
     validate="one_to_one"
 )
 
-print("\nΤελικό dataset:")
-print(final_dataset.head())
+
 
 print("\n Διαστάσεις τελικού dataset:", final_dataset.shape)
 
@@ -154,4 +153,80 @@ final_dataset[promotion_columns] = (
 )
 
 
+
+
+# Complitness
+# Τωρα πρεπει να φτιαξω για καθε συνδυασμο product, store μια εγγραφη για καθε βδομαδα.
+# Για να το πετυχω αυτο πρεπει να μαθω αρχικα το διαστημα των βδομαδων πχ [2-77]
+
+# Εύρεση πρώτης και τελευταίας εβδομάδας
+min_week = final_dataset["WEEK_NO"].min()
+max_week = final_dataset["WEEK_NO"].max()
+
+# Δημιουργία συνεχόμενων εβδομάδων
+all_weeks = pd.DataFrame({
+    "WEEK_NO": range(min_week, max_week + 1)
+})
+
+
+
+
+
+
+
+# Φτιαχνω ολους τους μοναδικους συνδυασμους προϊόντων και καταστημάτων
+product_store_combinations = final_dataset[
+    ["PRODUCT_ID", "STORE_ID"]
+].drop_duplicates()
+
+print("Product-store combinations:")
+print(product_store_combinations.shape)
+
+
+# Περιεχει ολους τους συνδιασμους απο το keys για ολες τις βδομαδες 
+calendar = product_store_combinations.merge(
+    all_weeks,
+    how="cross"
+)
+
+print("Calendar shape:", calendar.shape)
+
+
+
+# Ενωνω το "προιγουμενο" πληρες data set με τις νεες εγγραφες που υπολογισα
+
+full_dataset = calendar.merge(
+    final_dataset,
+    on=keys,
+    how="left",
+    validate="one_to_one"
+)
+
+print("Full dataset shape:", full_dataset.shape)
+
+
+
+
+# Αφου πλεον εχω πετυχει το να φτιαξω για καθε συνδυασμο product, store μια εγγραφη για καθε βδομαδα,
+# πρεπει να φτιαξω ξανα το προβλημα με τις NaN τιμες. Μετα την ενωση που πηρα το νεο "πληρες" dataset,
+# για τις νεες εγγραφες που εφτιαξα οι τιμες τους για τις στειλες display, WEEKLY_QUANTITY και mailer ειναι NaN.
+
+# Για τις NaN τιμες του WEEKLY_QUANTITY θα βαλω τιμη 0 στην θεση τους γιατι ειναι made up εγγραφες και δεν εχουν γινει πραγματικες πολυσεις
+full_dataset["WEEKLY_QUANTITY"] = (
+    full_dataset["WEEKLY_QUANTITY"].fillna(0)
+)
+
+
+
+# Για τις NaN τιμες των display και mailer κανω την εξης υποθεση : Εάν ένας συνδυασμός PRODUCT_ID, STORE_ID, WEEK_NO
+# δεν υπάρχει στο causal_data.csv, τότε θεωρούμε ότι δεν καταγράφηκε κάποια προωθητική ενέργεια για το συγκεκριμένο
+# προϊόν, κατάστημα και εβδομάδα. Επομένως, οι αντίστοιχες μεταβλητές DISPLAY και MAILER θα λάβουν τιμή 0.
+
+# Αντικατάσταση NaN με 0
+full_dataset[promotion_columns] = (
+    full_dataset[promotion_columns].fillna(0)
+)
+
+
+print(full_dataset)
 
