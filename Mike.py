@@ -230,3 +230,74 @@ full_dataset[promotion_columns] = (
 
 print(full_dataset)
 
+
+
+
+######################################### Feature Engineering #######################################################
+
+# ταξινομω τα δεδομενα, χριαζεται για τον υπολογισμο των χαρακτηριστικων 
+full_dataset = full_dataset.sort_values(
+    ["PRODUCT_ID", "STORE_ID", "WEEK_NO"]
+).reset_index(drop=True)
+
+
+# 
+group = full_dataset.groupby(
+    ["PRODUCT_ID", "STORE_ID"]
+)["WEEKLY_QUANTITY"]
+
+
+
+
+# QUANTITY_LAG_1
+full_dataset["QUANTITY_LAG_1"] = group.shift(1)
+
+
+# QUANTITY_LAG_2
+full_dataset["QUANTITY_LAG_2"] = group.shift(2)
+
+# QUANTITY_LAG_3
+full_dataset["QUANTITY_LAG_3"] = group.shift(3)
+
+
+# QUANTITY_LAG_4
+full_dataset["QUANTITY_LAG_4"] = group.shift(4)
+
+
+
+# QUANTITY_ROLLING_MEAN_4
+full_dataset["QUANTITY_ROLLING_MEAN_4"] = (
+    group.transform(
+        lambda s: s.shift(1).rolling(window=4, min_periods=4).mean()
+    )
+)
+
+# QUANTITY_ROLLING_MEAN_8
+full_dataset["QUANTITY_ROLLING_MEAN_8"] = (
+    group.transform(
+        lambda s: s.shift(1).rolling(window=8, min_periods=8).mean()
+    )
+)
+
+
+# Φτιαχνω το προβλημα με τα NaN "κοβοντας" τις πρωτες 8 βδομαδες απο το dataset 
+
+features_to_check = [
+    "QUANTITY_LAG_1",
+    "QUANTITY_LAG_2",
+    "QUANTITY_LAG_3",
+    "QUANTITY_LAG_4",
+    "QUANTITY_ROLLING_MEAN_4",
+    "QUANTITY_ROLLING_MEAN_8"
+]
+
+
+
+model_dataset = full_dataset.dropna(
+    subset=features_to_check
+).copy()
+
+
+
+
+
